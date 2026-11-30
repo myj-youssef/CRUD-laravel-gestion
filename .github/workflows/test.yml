@@ -1,0 +1,29 @@
+name: Laravel tests
+
+on:
+  pull_request:
+  push:
+    branches: [main, feature/laravel-rebuild]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, pdo_mysql, fileinfo
+          coverage: none
+          tools: composer:v2
+      - run: cp .env.example .env
+      - run: composer validate --no-check-lock
+      - run: composer install --no-interaction --prefer-dist
+      - run: php artisan key:generate
+      - run: php artisan view:cache
+      - run: php artisan test
+      - run: php artisan schedule:list
