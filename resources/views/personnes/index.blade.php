@@ -6,46 +6,75 @@
 <div class="page-header">
     <div><h1>Annuaire des dossiers</h1><p class="subtitle">Gérez les coordonnées, résultats académiques et CV PDF des personnes.</p></div>
     <div class="header-actions">
-        <a class="btn" href="{{ route('personnes.create') }}">➕ Ajouter une personne</a>
-        <form method="post" action="{{ route('seed') }}" class="inline-form" onsubmit="return confirm('Générer des dossiers de démonstration ?')">
+        <a class="btn" href="{{ route('personnes.create') }}">Ajouter une personne</a>
+        <form method="post" action="{{ route('seed') }}" onsubmit="return confirm('Générer des dossiers de démonstration ?')">
             @csrf
             <input type="hidden" name="nombre" value="15">
-            <button type="submit" class="btn btn-secondary">⚡ Peupler (+15)</button>
+            <button type="submit" class="btn btn-secondary">Générer 15 dossiers fictifs</button>
         </form>
     </div>
 </div>
 
 @php($passCount = (int) ($mentions['Ajourné'] ?? 0))
 <div class="kpi-grid">
-    <div class="kpi-card"><span class="kpi-label">Total enregistrés</span><strong class="kpi-value">{{ $summary->total }}</strong></div>
+    <div class="kpi-card"><span class="kpi-label">Dossiers enregistrés</span><strong class="kpi-value">{{ $summary->total }}</strong></div>
     <div class="kpi-card"><span class="kpi-label">Moyenne générale</span><strong class="kpi-value">{{ number_format((float) $summary->average, 2) }} <small>/20</small></strong><span class="kpi-meta">Min {{ number_format((float) $summary->lowest, 2) }} · Max {{ number_format((float) $summary->highest, 2) }}</span></div>
     <div class="kpi-card"><span class="kpi-label">Taux de réussite (≥ 10)</span><strong class="kpi-value">{{ $summary->total ? number_format((($summary->total - $passCount) / $summary->total) * 100, 1) : '0.0' }}%</strong></div>
     <div class="kpi-card"><span class="kpi-label">CV enregistrés</span><strong class="kpi-value">{{ $summary->with_cv ?? 0 }}</strong><span class="kpi-meta">Fichiers en stockage privé</span></div>
 </div>
 
+<section class="directory" aria-labelledby="directory-heading">
 <div class="table-toolbar">
-    <form method="get" action="{{ route('personnes.index') }}" class="search-form">
-        <input type="search" name="q" value="{{ $search }}" placeholder="Rechercher CIN, nom, e-mail, téléphone…" aria-label="Recherche">
-        <select name="mention" aria-label="Filtrer par mention">
-            <option value="">Toutes les mentions</option>
-            @foreach (\App\Models\Personne::MENTIONS as $option)<option value="{{ $option }}" @selected($mention === $option)>Mention : {{ $option }}</option>@endforeach
-        </select>
-        <select name="sort" aria-label="Trier par">
-            <option value="date_creation" @selected($sort === 'date_creation')>Plus récents</option>
-            <option value="nom" @selected($sort === 'nom')>Nom</option>
-            <option value="moyenne_generale" @selected($sort === 'moyenne_generale')>Moyenne</option>
-            <option value="date_naissance" @selected($sort === 'date_naissance')>Naissance</option>
-            <option value="cin" @selected($sort === 'cin')>CIN</option>
-        </select>
-        <select name="dir" aria-label="Ordre de tri"><option value="desc" @selected($direction === 'desc')>Décroissant</option><option value="asc" @selected($direction === 'asc')>Croissant</option></select>
-        <button class="btn btn-sm" type="submit">Filtrer</button>
+    <div class="table-heading">
+        <h2 id="directory-heading">Liste des dossiers</h2>
+        <span class="toolbar-summary">{{ $people->total() }} résultat(s)</span>
+    </div>
+    <form method="get" action="{{ route('personnes.index') }}" class="search-form" role="search">
+        <label class="search-field">
+            Recherche
+            <input type="search" name="q" value="{{ $search }}" placeholder="CIN, nom, e-mail, téléphone…">
+        </label>
+        <label>
+            Mention
+            <select name="mention">
+                <option value="">Toutes les mentions</option>
+                @foreach (\App\Models\Personne::MENTIONS as $option)
+                    <option value="{{ $option }}" @selected($mention === $option)>{{ $option }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label>
+            Trier par
+            <select name="sort">
+                <option value="date_creation" @selected($sort === 'date_creation')>Date de création</option>
+                <option value="nom" @selected($sort === 'nom')>Nom</option>
+                <option value="moyenne_generale" @selected($sort === 'moyenne_generale')>Moyenne</option>
+                <option value="date_naissance" @selected($sort === 'date_naissance')>Naissance</option>
+                <option value="cin" @selected($sort === 'cin')>CIN</option>
+            </select>
+        </label>
+        <label>
+            Ordre
+            <select name="dir">
+                <option value="desc" @selected($direction === 'desc')>Décroissant</option>
+                <option value="asc" @selected($direction === 'asc')>Croissant</option>
+            </select>
+        </label>
+        <div class="filter-actions">
+            <button class="btn" type="submit">Filtrer</button>
+            @if($search !== '' || $mention !== '' || $sort !== 'date_creation' || $direction !== 'desc')
+                <a href="{{ route('personnes.index') }}" class="btn btn-secondary">Réinitialiser</a>
+            @endif
+        </div>
     </form>
-    <span class="toolbar-summary">{{ $people->total() }} résultat(s)</span>
+    @if($people->isNotEmpty())
+        <p class="table-scroll-hint">Faites défiler le tableau pour voir toutes les colonnes.</p>
+    @endif
 </div>
 
-<div class="table-responsive">
+<div class="table-responsive" role="region" aria-labelledby="directory-heading" tabindex="0">
 <table>
-    <thead><tr><th>CIN</th><th>Nom complet</th><th>Contact</th><th>Naissance / âge</th><th>Moyenne / mention</th><th>CV</th><th>Actions</th></tr></thead>
+    <thead><tr><th scope="col">CIN</th><th scope="col">Nom complet</th><th scope="col">Contact</th><th scope="col">Naissance / âge</th><th scope="col">Moyenne / mention</th><th scope="col">CV</th><th scope="col">Actions</th></tr></thead>
     <tbody>
     @forelse ($people as $personne)
         <tr>
@@ -67,8 +96,9 @@
     <span>{{ $people->firstItem() ?? 0 }}–{{ $people->lastItem() ?? 0 }} sur {{ $people->total() }}</span>
     <div class="page-numbers">
         @if($people->onFirstPage())<span class="page-link disabled">Précédent</span>@else<a class="page-link" href="{{ $people->previousPageUrl() }}">Précédent</a>@endif
-        <span class="page-link active">{{ $people->currentPage() }} / {{ $people->lastPage() }}</span>
+        <span class="page-link active" aria-current="page">{{ $people->currentPage() }} / {{ $people->lastPage() }}</span>
         @if($people->hasMorePages())<a class="page-link" href="{{ $people->nextPageUrl() }}">Suivant</a>@else<span class="page-link disabled">Suivant</span>@endif
     </div>
 </nav>
+</section>
 @endsection

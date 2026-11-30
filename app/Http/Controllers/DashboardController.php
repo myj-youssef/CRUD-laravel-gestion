@@ -22,6 +22,7 @@ class DashboardController extends Controller
             'group_by_field' => 'date_naissance',
             'group_by_period' => 'year',
             'chart_type' => 'bar',
+            'chart_color' => '80, 67, 182',
             'aggregate_function' => 'count',
         ]);
         $mentionChart = new LaravelChart([
@@ -30,6 +31,13 @@ class DashboardController extends Controller
             'model' => Personne::class,
             'group_by_field' => 'mention',
             'chart_type' => 'pie',
+            'chart_color' => [
+                'Très Bien' => '80, 67, 182, 0.9',
+                'Bien' => '78, 119, 190, 0.85',
+                'Assez Bien' => '48, 142, 126, 0.85',
+                'Passable' => '196, 134, 57, 0.85',
+                'Ajourné' => '171, 75, 111, 0.85',
+            ],
             'aggregate_function' => 'count',
         ]);
 
