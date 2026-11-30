@@ -31,18 +31,8 @@ jobs:
           coverage: none
           tools: composer:v2
       - run: cp .env.example .env
-      - run: composer validate --no-check-lock
+      - run: composer validate
       - run: composer install --no-interaction --prefer-dist
-      - name: Capture resolved dependencies
-        run: |
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          compact = json.dumps(json.loads(Path('composer.lock').read_text()), separators=(',', ':'))
-          for start in range(0, len(compact), 1000):
-              print('COMPOSER_LOCK_CHUNK ' + compact[start:start+1000])
-          print('COMPOSER_LOCK_END')
-          PY
       - run: php artisan key:generate
       - run: php artisan view:cache
       - run: php artisan test
