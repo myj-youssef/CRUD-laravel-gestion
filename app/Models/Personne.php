@@ -1,89 +1,34 @@
 <?php
-declare(strict_types=1);
 
 namespace App\Models;
 
-use DateTimeImmutable;
-use Exception;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
 
-/**
- * Entité métier représentant un enregistrement `Personne`.
- */
-final class Personne
+#[Fillable(['cin', 'nom', 'prenom', 'email', 'telephone', 'date_naissance', 'moyenne_generale', 'cv_path'])]
+class Personne extends Model
 {
-    public function __construct(
-        public readonly ?int $id,
-        public readonly string $cin,
-        public readonly string $nom,
-        public readonly string $prenom,
-        public readonly string $email,
-        public readonly string $telephone,
-        public readonly string $dateNaissance,
-        public readonly float $moyenneGenerale,
-        public readonly string $mention,
-        public readonly ?string $cv = null,
-        public readonly ?string $dateCreation = null,
-        public readonly ?string $dateModification = null,
-    ) {}
+    protected $table = 'personnes';
 
-    /**
-     * Hydrate une entité Personne à partir d'un tableau associatif PDO.
-     *
-     * @param array<string, mixed> $row
-     */
-    public static function fromArray(array $row): self
+    public const MENTIONS = ['Très Bien', 'Bien', 'Assez Bien', 'Passable', 'Ajourné'];
+
+    protected function casts(): array
     {
-        $moyenne = isset($row['moyenne_generale']) ? (float) $row['moyenne_generale'] : 10.0;
-        $mention = !empty($row['mention']) ? (string) $row['mention'] : calculate_mention($moyenne);
-        $cvFile  = $row['cv'] ?? $row['fichier_cv'] ?? null;
-
-        return new self(
-            id:               isset($row['id']) ? (int) $row['id'] : null,
-            cin:              strtoupper(trim((string) ($row['cin'] ?? ''))),
-            nom:              trim((string) ($row['nom'] ?? '')),
-            prenom:           trim((string) ($row['prenom'] ?? '')),
-            email:            strtolower(trim((string) ($row['email'] ?? ''))),
-            telephone:        trim((string) ($row['telephone'] ?? '')),
-            dateNaissance:    trim((string) ($row['date_naissance'] ?? '')),
-            moyenneGenerale:  round($moyenne, 2),
-            mention:          $mention,
-            cv:               !empty($cvFile) ? (string) $cvFile : null,
-            dateCreation:     isset($row['date_creation']) ? (string) $row['date_creation'] : null,
-            dateModification: isset($row['date_modification']) ? (string) $row['date_modification'] : null,
-        );
+        return ['date_naissance' => 'date', 'moyenne_generale' => 'decimal:2'];
     }
 
-    /**
-     * Retourne le nom complet formaté (Prénom Nom).
-     */
-    public function fullName(): string
+    protected static function booted(): void
     {
-        return trim($this->prenom . ' ' . $this->nom);
-    }
-
-    /**
-     * Calcule l'âge actuel à partir de la date de naissance.
-     */
-    public function age(): ?int
-    {
-        try {
-            $birth = new DateTimeImmutable($this->dateNaissance);
-            $today = new DateTimeImmutable('today');
-            return $today->diff($birth)->y;
-        } catch (Exception) {
-            return null;
-        }
-    }
-
-    /**
-     * Vérifie si le fichier PDF du CV existe réellement dans le dossier `uploads/`.
-     */
-    public function hasValidCvFile(): bool
-    {
-        if (empty($this->cv)) {
-            return false;
-        }
-        $path = UPLOAD_DIR . basename($this->cv);
-        return is_file($path);
+        static::saving(function (Personne $personne): void {
+            $grade = round((float) $personne->moyenne_generale, 2);
+            $personne->moyenne_generale = $grade;
+            $personne->mention = match (true) {
+                $grade >= 16 => 'Très Bien',
+                $grade >= 14 => 'Bien',
+                $grade >= 12 => 'Assez Bien',
+                $grade >= 10 => 'Passable',
+                default => 'Ajourné',
+            };
+        });
     }
 }

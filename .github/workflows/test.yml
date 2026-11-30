@@ -1,0 +1,82 @@
+name: Laravel tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-password
+          MYSQL_ROOT_HOST: '%'
+          MYSQL_DATABASE: gestion_academique
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping --silent" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, pdo_mysql, fileinfo
+          coverage: none
+          tools: composer:v2
+      - run: cp .env.example .env
+      - run: composer validate
+      - run: composer install --no-interaction --prefer-dist
+      - run: php artisan key:generate
+      - run: php artisan view:cache
+      - run: php artisan test
+      - name: Migrate and seed MySQL
+        env:
+          DB_PASSWORD: ci-password
+        run: |
+          php artisan migrate --force
+          php artisan db:seed
+          php artisan schedule:list
+          php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); App\Models\User::create(["name"=>"Browser operator","email"=>"browser@example.test","password"=>"browser-test-password"]);'
+      - name: Render both charts in Chrome
+        env:
+          DB_PASSWORD: ci-password
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.55.0
+          php artisan serve > "$RUNNER_TEMP/laravel-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 8 --retry-connrefused http://127.0.0.1:8000/up >/dev/null
+          node tests/Browser/dashboard.cjs
+      - name: Verify dry-run, import and repeat safety on MySQL
+        env:
+          DB_PASSWORD: ci-password
+        run: |
+          php <<'PHP'
+          <?php
+          $pdo = new PDO('mysql:host=127.0.0.1', 'root', getenv('DB_PASSWORD'));
+          $pdo->exec('CREATE DATABASE tp_php_copie');
+          $pdo->exec('CREATE TABLE tp_php_copie.personne (
+              id INT PRIMARY KEY, cin VARCHAR(20), nom VARCHAR(60), prenom VARCHAR(60), email VARCHAR(100),
+              telephone VARCHAR(30), date_naissance DATE, moyenne_generale DECIMAL(4,2), cv VARCHAR(255),
+              date_creation DATETIME, date_modification DATETIME
+          )');
+          $pdo->exec("INSERT INTO tp_php_copie.personne VALUES
+              (70, 'ZD123456', 'Naji', 'Yassine', 'legacy@example.test', '0600000000', '2000-12-01',
+              14.25, 'cv-test.pdf', '2020-01-01 00:00:00', '2020-01-02 00:00:00')");
+          PHP
+          mkdir "$RUNNER_TEMP/cv-import"
+          printf '%s\n' '%PDF-1.4' '1 0 obj' '<<>>' 'endobj' '%%EOF' > "$RUNNER_TEMP/cv-import/cv-test.pdf"
+          php artisan annuaire:importer tp_php_copie --cv="$RUNNER_TEMP/cv-import" | tee "$RUNNER_TEMP/dry-run.log"
+          grep -q 'éligibles : 1 · importés : 0' "$RUNNER_TEMP/dry-run.log"
+          php artisan annuaire:importer tp_php_copie --cv="$RUNNER_TEMP/cv-import" --apply | tee "$RUNNER_TEMP/import.log"
+          grep -q 'importés : 1 · déjà présents : 0 · rejetés : 0' "$RUNNER_TEMP/import.log"
+          php artisan annuaire:importer tp_php_copie --cv="$RUNNER_TEMP/cv-import" --apply | tee "$RUNNER_TEMP/repeat.log"
+          grep -q 'importés : 0 · déjà présents : 1 · rejetés : 0' "$RUNNER_TEMP/repeat.log"
+          php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); $record = App\Models\Personne::findOrFail(70); exit($record->mention === "Bien" && $record->created_at->toDateString() === "2020-01-01" && Illuminate\Support\Facades\Storage::disk("local")->exists($record->cv_path) ? 0 : 1);'
