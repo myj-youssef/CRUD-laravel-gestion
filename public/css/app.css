@@ -162,7 +162,7 @@ input[type="file"]::file-selector-button {
 input[type="checkbox"] { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--accent); }
 
 .table-responsive { overflow-x: auto; border-block: 1px solid var(--line); }
-.directory table { width: 100%; min-width: 860px; border-collapse: collapse; text-align: left; }
+.directory table { width: 100%; min-width: 960px; border-collapse: collapse; text-align: left; }
 .directory th, .directory td { padding: .82rem .75rem; text-align: left; vertical-align: middle; }
 .directory th:first-child, .directory td:first-child { padding-inline-start: 1.15rem; }
 .directory th { background: var(--subtle); color: var(--muted); font-size: .78rem; font-weight: 700; }
@@ -225,7 +225,7 @@ input[type="checkbox"] { width: 1.05rem; height: 1.05rem; margin: 0; accent-colo
 .profile-layout, .analytics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
 .profile-card, .cv-preview-card, .chart-card { padding: 1.15rem; }
 .profile-banner { display: flex; align-items: center; gap: .8rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-.profile-avatar { display: grid; flex: 0 0 52px; width: 52px; height: 52px; place-items: center; border-radius: 12px; background: var(--accent-tint); color: var(--accent-dark); font-size: 1.2rem; font-weight: 750; }
+.profile-banner .personne-avatar { flex: 0 0 68px; width: 68px; height: 68px; }
 .profile-title { margin-bottom: .25rem; }
 .details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; margin-block: 1.1rem; overflow-wrap: anywhere; }
 .detail-label { display: block; color: var(--muted); font-size: .82rem; }
@@ -260,3 +260,6 @@ input[type="checkbox"] { width: 1.05rem; height: 1.05rem; margin: 0; accent-colo
     .kpi-grid { gap: .6rem; }
     .kpi-card { padding: .8rem; }
 }
+
+.portrait-column { width: 7rem; }
+.personne-avatar { display: block; width: 52px; height: 52px; border-radius: 11px; }

@@ -74,10 +74,11 @@
 
 <div class="table-responsive" role="region" aria-labelledby="directory-heading" tabindex="0">
 <table>
-    <thead><tr><th scope="col">CIN</th><th scope="col">Nom complet</th><th scope="col">Contact</th><th scope="col">Naissance / âge</th><th scope="col">Moyenne / mention</th><th scope="col">CV</th><th scope="col">Actions</th></tr></thead>
+    <thead><tr><th scope="col" class="portrait-column">Photo de profil</th><th scope="col">CIN</th><th scope="col">Nom complet</th><th scope="col">Contact</th><th scope="col">Naissance / âge</th><th scope="col">Moyenne / mention</th><th scope="col">CV</th><th scope="col">Actions</th></tr></thead>
     <tbody>
     @forelse ($people as $personne)
         <tr>
+            <td class="portrait-column"><x-personne-avatar :personne="$personne" /></td>
             <td><span class="badge-cin">{{ $personne->cin }}</span></td>
             <td><a class="user-name-link" href="{{ route('personnes.show', $personne) }}">{{ $personne->full_name }}</a></td>
             <td><div class="contact-cell"><a class="email-link" href="mailto:{{ $personne->email }}">{{ $personne->email }}</a><span class="phone-sub">{{ $personne->telephone }}</span></div></td>
@@ -87,7 +88,7 @@
             <td><div class="action-links"><a class="action-view" href="{{ route('personnes.show', $personne) }}">Fiche</a><a class="action-edit" href="{{ route('personnes.edit', $personne) }}">Modifier</a><form method="post" action="{{ route('personnes.destroy', $personne) }}" onsubmit="return confirm('Supprimer ce dossier ?')">@csrf @method('DELETE')<button class="action-delete" type="submit">Supprimer</button></form></div></td>
         </tr>
     @empty
-        <tr><td colspan="7"><div class="empty-state"><h2>Aucun dossier trouvé</h2><p>Ajoutez une personne ou modifiez vos filtres.</p></div></td></tr>
+        <tr><td colspan="8"><div class="empty-state"><h2>Aucun dossier trouvé</h2><p>Ajoutez une personne ou modifiez vos filtres.</p></div></td></tr>
     @endforelse
     </tbody>
 </table>

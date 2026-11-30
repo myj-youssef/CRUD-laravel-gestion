@@ -6,7 +6,7 @@
 <div class="page-header"><div><h1>Fiche — {{ $personne->full_name }}</h1><p class="subtitle">Dossier administratif et résultats académiques.</p></div><div class="header-actions"><a class="btn btn-secondary" href="{{ route('personnes.index') }}">← Annuaire</a><a class="btn" href="{{ route('personnes.edit', $personne) }}">Modifier</a></div></div>
 <div class="profile-layout">
     <section class="profile-card">
-        <div class="profile-banner"><div class="profile-avatar">{{ mb_strtoupper(mb_substr($personne->prenom, 0, 1).mb_substr($personne->nom, 0, 1)) }}</div><div><h2 class="profile-title">{{ $personne->full_name }}</h2><span class="badge-cin">CIN : {{ $personne->cin }}</span></div></div>
+        <div class="profile-banner"><x-personne-avatar :personne="$personne" /><div><h2 class="profile-title">{{ $personne->full_name }}</h2><span class="badge-cin">CIN : {{ $personne->cin }}</span></div></div>
         <div class="details-grid">
             <div class="detail-item"><span class="detail-label">Nom</span><strong>{{ $personne->nom }}</strong></div>
             <div class="detail-item"><span class="detail-label">Prénom</span><strong>{{ $personne->prenom }}</strong></div>
