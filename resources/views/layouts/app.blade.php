@@ -9,43 +9,43 @@
 <body>
 <div class="app-shell">
     <header class="topbar">
-        <a href="{{ route('personnes.index') }}" class="brand-link">
-            <span class="brand-icon" aria-hidden="true">🎓</span>
-            <span><strong class="brand-title">Portail Académique &amp; RH</strong><small class="brand-subtitle">Gestion des dossiers</small></span>
+        <a href="{{ route(auth()->check() ? 'personnes.index' : 'login') }}" class="brand-link">
+            <span class="brand-icon" aria-hidden="true">AR</span>
+            <strong class="brand-title">Portail Académique &amp; RH</strong>
         </a>
         @auth
             <nav class="topbar-nav" aria-label="Navigation principale">
-                <a class="nav-link" href="{{ route('personnes.index') }}">📋 Annuaire</a>
-                <a class="nav-link" href="{{ route('personnes.create') }}">➕ Nouveau dossier</a>
-                <a class="nav-link" href="{{ route('dashboard') }}">📊 Statistiques</a>
-                <a class="nav-link" href="{{ route('export', request()->query()) }}">📥 Export CSV</a>
-                <form method="post" action="{{ route('logout') }}" class="inline-form">
+                <a class="nav-link" href="{{ route('personnes.index') }}"
+                   @if(request()->routeIs('personnes.index', 'personnes.show', 'personnes.edit')) aria-current="page" @endif>Annuaire</a>
+                <a class="nav-link" href="{{ route('personnes.create') }}"
+                   @if(request()->routeIs('personnes.create')) aria-current="page" @endif>Nouveau dossier</a>
+                <a class="nav-link" href="{{ route('dashboard') }}"
+                   @if(request()->routeIs('dashboard')) aria-current="page" @endif>Statistiques</a>
+                <a class="nav-link" href="{{ route('export', request()->query()) }}">Export CSV</a>
+                <form method="post" action="{{ route('logout') }}">
                     @csrf
-                    <button class="btn btn-secondary btn-sm" type="submit">Déconnexion</button>
+                    <button class="nav-button" type="submit">Déconnexion</button>
                 </form>
             </nav>
         @endauth
     </header>
 
-    <main class="page">
+    <main @class(['page', 'guest-page' => auth()->guest()])>
         @if (session('success'))
             <div class="alert alert-success" role="status">{{ session('success') }}</div>
         @endif
         @if ($errors->any())
             <div class="alert alert-danger" role="alert">
-                <strong>Veuillez corriger les erreurs suivantes :</strong>
+                <strong>Veuillez corriger les erreurs suivantes.</strong>
                 <ul class="error-list">
-                    @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
                 </ul>
             </div>
         @endif
         @yield('content')
     </main>
-
-    <footer class="app-footer">
-        <strong>Portail Académique &amp; RH</strong>
-        <span>Laravel • Documents privés • Interface en français</span>
-    </footer>
 </div>
 @stack('scripts')
 </body>
