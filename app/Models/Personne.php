@@ -1,89 +1,56 @@
 <?php
-declare(strict_types=1);
 
 namespace App\Models;
 
-use DateTimeImmutable;
-use Exception;
+use Database\Factories\PersonneFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 
-/**
- * Entité métier représentant un enregistrement `Personne`.
- */
-final class Personne
+#[Fillable([
+    'cin',
+    'nom',
+    'prenom',
+    'email',
+    'telephone',
+    'date_naissance',
+    'moyenne_generale',
+    'mention',
+    'cv_path',
+])]
+class Personne extends Model
 {
-    public function __construct(
-        public readonly ?int $id,
-        public readonly string $cin,
-        public readonly string $nom,
-        public readonly string $prenom,
-        public readonly string $email,
-        public readonly string $telephone,
-        public readonly string $dateNaissance,
-        public readonly float $moyenneGenerale,
-        public readonly string $mention,
-        public readonly ?string $cv = null,
-        public readonly ?string $dateCreation = null,
-        public readonly ?string $dateModification = null,
-    ) {}
+    /** @use HasFactory<PersonneFactory> */
+    use HasFactory;
 
-    /**
-     * Hydrate une entité Personne à partir d'un tableau associatif PDO.
-     *
-     * @param array<string, mixed> $row
-     */
-    public static function fromArray(array $row): self
+    public const MENTIONS = ['Très Bien', 'Bien', 'Assez Bien', 'Passable', 'Ajourné'];
+
+    protected function casts(): array
     {
-        $moyenne = isset($row['moyenne_generale']) ? (float) $row['moyenne_generale'] : 10.0;
-        $mention = !empty($row['mention']) ? (string) $row['mention'] : calculate_mention($moyenne);
-        $cvFile  = $row['cv'] ?? $row['fichier_cv'] ?? null;
-
-        return new self(
-            id:               isset($row['id']) ? (int) $row['id'] : null,
-            cin:              strtoupper(trim((string) ($row['cin'] ?? ''))),
-            nom:              trim((string) ($row['nom'] ?? '')),
-            prenom:           trim((string) ($row['prenom'] ?? '')),
-            email:            strtolower(trim((string) ($row['email'] ?? ''))),
-            telephone:        trim((string) ($row['telephone'] ?? '')),
-            dateNaissance:    trim((string) ($row['date_naissance'] ?? '')),
-            moyenneGenerale:  round($moyenne, 2),
-            mention:          $mention,
-            cv:               !empty($cvFile) ? (string) $cvFile : null,
-            dateCreation:     isset($row['date_creation']) ? (string) $row['date_creation'] : null,
-            dateModification: isset($row['date_modification']) ? (string) $row['date_modification'] : null,
-        );
+        return [
+            'date_naissance' => 'date',
+            'moyenne_generale' => 'decimal:2',
+        ];
     }
 
-    /**
-     * Retourne le nom complet formaté (Prénom Nom).
-     */
-    public function fullName(): string
+    public static function mentionFor(float $average): string
     {
-        return trim($this->prenom . ' ' . $this->nom);
+        return match (true) {
+            $average >= 16 => 'Très Bien',
+            $average >= 14 => 'Bien',
+            $average >= 12 => 'Assez Bien',
+            $average >= 10 => 'Passable',
+            default => 'Ajourné',
+        };
     }
 
-    /**
-     * Calcule l'âge actuel à partir de la date de naissance.
-     */
-    public function age(): ?int
+    public function getFullNameAttribute(): string
     {
-        try {
-            $birth = new DateTimeImmutable($this->dateNaissance);
-            $today = new DateTimeImmutable('today');
-            return $today->diff($birth)->y;
-        } catch (Exception) {
-            return null;
-        }
+        return "{$this->prenom} {$this->nom}";
     }
 
-    /**
-     * Vérifie si le fichier PDF du CV existe réellement dans le dossier `uploads/`.
-     */
-    public function hasValidCvFile(): bool
+    public function getAgeAttribute(): int
     {
-        if (empty($this->cv)) {
-            return false;
-        }
-        $path = UPLOAD_DIR . basename($this->cv);
-        return is_file($path);
+        return $this->date_naissance->age;
     }
 }
