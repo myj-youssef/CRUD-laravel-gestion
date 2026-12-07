@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Ai\Tools\CreerPersonneTool;
 use App\Http\Requests\PersonneRequest;
 use App\Models\Personne;
 use Illuminate\Database\Eloquent\Builder;
@@ -64,7 +65,7 @@ class PersonneController extends Controller
         return view('personnes.form', ['personne' => new Personne]);
     }
 
-    public function store(PersonneRequest $request): RedirectResponse
+    public function store(PersonneRequest $request, CreerPersonneTool $creerPersonne): RedirectResponse
     {
         $validated = $request->validated();
         $file = $request->file('cv');
@@ -77,10 +78,10 @@ class PersonneController extends Controller
         }
 
         try {
-            $personne = DB::transaction(function () use ($validated, $cvPath): Personne {
+            $personne = DB::transaction(function () use ($validated, $cvPath, $creerPersonne): Personne {
                 $validated['cv_path'] = $cvPath;
 
-                return Personne::create($validated);
+                return $creerPersonne->handle($validated);
             });
         } catch (\Throwable $exception) {
             if ($cvPath) {

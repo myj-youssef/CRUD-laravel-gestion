@@ -135,7 +135,7 @@ button, input, select { font: inherit; }
 .filter-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; }
 .search-form label, .form-group { display: grid; align-content: start; gap: .35rem; min-width: 0; }
 label { font-size: .9rem; font-weight: 650; }
-input:not([type="checkbox"]):not([type="hidden"]), select {
+input:not([type="checkbox"]):not([type="hidden"]), select, textarea {
     display: block;
     width: 100%;
     min-width: 0;
@@ -263,3 +263,8 @@ input[type="checkbox"] { width: 1.05rem; height: 1.05rem; margin: 0; accent-colo
 
 .portrait-column { width: 7rem; }
 .personne-avatar { display: block; width: 52px; height: 52px; border-radius: 11px; }
+
+textarea { font: inherit; resize: vertical; }
+.ai-results-table table { min-width: 33rem; }
+.ai-review-result:not(:empty) { padding: .75rem 1.45rem; }
+#record-audio[hidden] { display: none; }

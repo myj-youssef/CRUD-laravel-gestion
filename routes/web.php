@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DemoDataController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\PersonneController;
+use App\Http\Controllers\PersonnesAiController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/personnes');
@@ -22,6 +23,15 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/personnes', [PersonneController::class, 'index'])->name('personnes.index');
     Route::get('/personnes/creer', [PersonneController::class, 'create'])->name('personnes.create');
     Route::post('/personnes', [PersonneController::class, 'store'])->name('personnes.store');
+    Route::prefix('personnes/assistant')->name('personnes.ai.')->group(function (): void {
+        Route::get('/', [PersonnesAiController::class, 'index'])->name('index');
+        Route::middleware('throttle:12,1')->group(function (): void {
+            Route::post('/recherche', [PersonnesAiController::class, 'search'])->name('search');
+            Route::post('/cin', [PersonnesAiController::class, 'card'])->name('card');
+            Route::post('/commande', [PersonnesAiController::class, 'command'])->name('command');
+            Route::post('/verification/{personne?}', [PersonnesAiController::class, 'review'])->name('review');
+        });
+    });
     Route::get('/personnes/{personne}/modifier', [PersonneController::class, 'edit'])->name('personnes.edit');
     Route::put('/personnes/{personne}', [PersonneController::class, 'update'])->name('personnes.update');
     Route::delete('/personnes/{personne}', [PersonneController::class, 'destroy'])->name('personnes.destroy');

@@ -69,10 +69,74 @@
                 </div>
             </div>
         </section>
+        <div id="controle-ia-resultat" class="ai-review-result" role="status" aria-live="polite"></div>
         <div class="form-actions">
+            <button id="controle-ia" class="btn btn-secondary" type="button"
+                data-url="{{ route('personnes.ai.review', $personne->exists ? ['personne' => $personne] : []) }}">
+                Vérifier avec l’IA
+            </button>
             <a class="btn btn-secondary" href="{{ route('personnes.index') }}">Annuler</a>
             <button type="submit" class="btn">{{ $personne->exists ? 'Enregistrer les modifications' : 'Créer le dossier' }}</button>
         </div>
     </form>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    const reviewButton = document.querySelector('#controle-ia');
+    const reviewResult = document.querySelector('#controle-ia-resultat');
+    const reviewFields = ['cin', 'nom', 'prenom', 'email', 'date_naissance'];
+    let revision = 0;
+
+    reviewButton.form.addEventListener('input', (event) => {
+        if (reviewFields.includes(event.target.name)) {
+            revision++;
+            reviewResult.replaceChildren();
+        }
+    });
+
+    reviewButton.addEventListener('click', async () => {
+        const currentRevision = revision;
+        const fields = new FormData(reviewButton.form);
+        const profile = Object.fromEntries(reviewFields.map(field => [field, fields.get(field)]));
+        reviewButton.disabled = true;
+        reviewResult.textContent = 'Vérification en cours…';
+
+        try {
+            const response = await fetch(reviewButton.dataset.url, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': fields.get('_token'),
+                },
+                body: JSON.stringify(profile),
+            });
+            const data = await response.json();
+
+            if (currentRevision !== revision) return;
+            if (!response.ok) throw new Error(data.message);
+            if (data.warnings.length === 0) {
+                reviewResult.textContent = 'Aucun point suspect signalé.';
+                return;
+            }
+
+            const list = document.createElement('ul');
+            list.className = 'error-list';
+            for (const warning of data.warnings) {
+                const item = document.createElement('li');
+                item.textContent = warning;
+                list.append(item);
+            }
+            reviewResult.replaceChildren(list);
+        } catch (error) {
+            if (currentRevision === revision) {
+                reviewResult.textContent = 'La vérification a échoué. Vérifiez les champs ou réessayez.';
+            }
+        } finally {
+            reviewButton.disabled = false;
+        }
+    });
+</script>
+@endpush
