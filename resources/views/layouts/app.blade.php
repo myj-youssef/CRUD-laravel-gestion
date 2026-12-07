@@ -21,6 +21,8 @@
                    @if(request()->routeIs('personnes.create')) aria-current="page" @endif>Nouveau dossier</a>
                 <a class="nav-link" href="{{ route('dashboard') }}"
                    @if(request()->routeIs('dashboard')) aria-current="page" @endif>Statistiques</a>
+                <a class="nav-link" href="{{ route('personnes.ai.index') }}"
+                   @if(request()->routeIs('personnes.ai.*')) aria-current="page" @endif>Assistant IA</a>
                 <a class="nav-link" href="{{ route('export', request()->query()) }}">Export CSV</a>
                 <form method="post" action="{{ route('logout') }}">
                     @csrf
